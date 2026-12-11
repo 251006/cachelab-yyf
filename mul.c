@@ -22,7 +22,55 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    int i = 0;
+
+    for (; i + 1 < N; i += 2) {
+        int j = 0;
+
+        for (; j + 7 < N; j += 8) {
+            int top[8] = {0};
+            int bottom[8] = {0};
+
+            for (int k = 0; k < M; ++k) {
+                int a = A[i][k];
+                int d = A[i + 1][k];
+
+                for (int c = 0; c < 8; ++c) {
+                    int value = B[k][j + c];
+                    top[c] += a * value;
+                    bottom[c] += d * value;
+                }
+            }
+
+            for (int c = 0; c < 8; ++c) {
+                C[i][j + c] = top[c];
+                C[i + 1][j + c] = bottom[c];
+            }
+        }
+
+        /* 这一对行里剩下的列。 */
+        for (; j < N; ++j) {
+            int top = 0, bottom = 0;
+            for (int k = 0; k < M; ++k) {
+                top += A[i][k] * B[k][j];
+                bottom += A[i + 1][k] * B[k][j];
+            }
+            C[i][j] = top;
+            C[i + 1][j] = bottom;
+        }
+    }
+
+    /* N 为奇数时剩下的最后一行。 */
+    if (i < N) {
+        for (int j = 0; j < N; ++j) {
+            int sum = 0;
+            for (int k = 0; k < M; ++k)
+                sum += A[i][k] * B[k][j];
+            C[i][j] = sum;
+        }
+    }
 }
+
 
 /*
  * mul - A simple baseline multiply function, not optimized for the cache.

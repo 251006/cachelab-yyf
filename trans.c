@@ -20,8 +20,86 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
  *     be graded.
  */
 char transpose_submit_desc[] = "Transpose submission";
+
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
-{
+{       if (M == 64 && N == 64) {
+        for (int row = 0; row < N; row += 8) {
+            for (int col = 0; col < M; col += 8) {
+                /* 1. 写入左上象限，暂存右上象限。 */
+                for (int r = 0; r < 4; ++r) {
+                    int values[8];
+                    for (int c = 0; c < 8; ++c)
+                        values[c] = A[row + r][col + c];
+
+                    for (int c = 0; c < 4; ++c)
+                        B[col + c][row + r] = values[c];
+                    for (int c = 0; c < 4; ++c)
+                        B[col + c][row + r + 4] = values[c + 4];
+                }
+
+                /* 2. 取出暂存值，补齐左边四行，再写右边四行。 */
+                for (int c = 0; c < 4; ++c) {
+                    int lower_left[4], staged[4];
+
+                    for (int r = 0; r < 4; ++r)
+                        lower_left[r] = A[row + 4 + r][col + c];
+                    for (int r = 0; r < 4; ++r)
+                        staged[r] = B[col + c][row + 4 + r];
+
+                    for (int r = 0; r < 4; ++r)
+                        B[col + c][row + 4 + r] = lower_left[r];
+                    for (int r = 0; r < 4; ++r)
+                        B[col + 4 + c][row + r] = staged[r];
+                }
+
+                /* 3. 转置右下象限。 */
+                for (int r = 4; r < 8; ++r) {
+                    int values[4];
+                    for (int c = 0; c < 4; ++c)
+                        values[c] = A[row + r][col + 4 + c];
+                    for (int c = 0; c < 4; ++c)
+                        B[col + 4 + c][row + r] = values[c];
+                }
+            }
+        }
+        return;
+    }
+    if (M == 32 && N == 32) {
+        for (int row = 0; row < N; row += 8) {
+            for (int col = 0; col < M; col += 8) {
+                for (int i = row; i < row + 8; ++i) {
+                    int a0 = A[i][col];
+                    int a1 = A[i][col + 1];
+                    int a2 = A[i][col + 2];
+                    int a3 = A[i][col + 3];
+                    int a4 = A[i][col + 4];
+                    int a5 = A[i][col + 5];
+                    int a6 = A[i][col + 6];
+                    int a7 = A[i][col + 7];
+
+                    B[col][i]     = a0;
+                    B[col + 1][i] = a1;
+                    B[col + 2][i] = a2;
+                    B[col + 3][i] = a3;
+                    B[col + 4][i] = a4;
+                    B[col + 5][i] = a5;
+                    B[col + 6][i] = a6;
+                    B[col + 7][i] = a7;
+                }
+            }
+        }
+        return;
+    }
+
+        for (int row = 0; row < N; row += 16) {
+        for (int col = 0; col < M; col += 16) {
+            for (int i = row; i < row + 16 && i < N; ++i) {
+                for (int j = col; j < col + 16 && j < M; ++j) {
+                    B[j][i] = A[i][j];
+                }
+            }
+        }
+    }
 }
 
 /*
